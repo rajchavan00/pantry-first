@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantry First</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1020px;padding:5vw 20px;background:#f7f6f1;color:#152f36;font:16px/1.5 system-ui}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+a{color:inherit}
+h1{font: bold clamp(42px,7vw,76px)/1.1 Georgia;margin:32px 0 8px;letter-spacing:-2px}
+h2{font-size:20px;margin:0 0 16px}
+header,small{font: bold 13px monospace;letter-spacing:1px}
+main{display:grid;grid-template-columns:1fr 1.2fr;gap:22px;margin:32px 0}
+section{background:white;border:1px solid #dcded8;padding:22px;border-radius:18px;min-width:0}
+section+section{background:#12373b;color:white}
+input,select,button{font:inherit;border:1px solid #c6d3ce;border-radius:7px;padding:8px;background:white;min-width:0;color:inherit}
+input{width:100%}
+button{cursor:pointer;font-weight:600}
+button:hover{background:#e0f5eb}
+.line{margin:10px 0}
+strong{color:#ffe59d;font: bold 34px/1.35 Georgia}
+article{padding:12px 0;border-top:1px solid #ffffff33}
+footer{font-size:14px;flex-wrap:wrap}
+@media(max-width:740px){main{grid-template-columns:1fr}section{padding:16px}header{letter-spacing:0}}
+</style>
+<header><span>RAJ CHAVAN / MEAL PLANNING</span><a href="https://github.com/rajchavan00/pantry-first">Source ↗</a></header>
+<h1>Pantry First</h1>
+<p>How many dinners can you make before your next shop? Try changing the paneer quantity to zero.</p>
+<main><section><h2>In the kitchen</h2>
+<p>Each recipe uses one portion of each listed ingredient. Choose the last day you want to use each one.</p>
+<div class="line"><b>Ingredient</b><span>Portions · By day</span></div>
+<div id="stock"></div>
+<label class="line">Dinners to plan <select id="days"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+</section><section><h2>Your meal plan</h2><div id="plan" aria-live="polite"></div></section></main>
+<footer><span>Synthetic example · Changes stay in this tab</span><button onclick="location.reload()">Reset example</button></footer>
+<script src="model.js"></script>
+<script>
+const inventory = document.querySelector("#stock");
+const output = document.querySelector("#plan");
+const ingredients = ["Spinach","Paneer","Tomato","Dal","Roti","Rice"];
+ingredients.forEach((name, i) => {
+  inventory.innerHTML += '<div class="line"><b>'+name+'</b><input style="width:70px;margin-left:auto" type="number" min="0" max="99" value="1" aria-label="'+name+' portions"><input style="width:70px" type="number" min="1" max="30" value="'+(i+1)+'" aria-label="'+name+' target day"></div>';
+});
+function update() {
+  const stock = {};
+  ingredients.forEach((key, i) => {
+    const [count, by] = inventory.children[i].querySelectorAll("input");
+    stock[key] = {count:count.valueAsNumber, by:by.valueAsNumber};
+  });
+  const days = Number(document.querySelector("#days").value);
+  try {
+    const {meals, used, urgent} = plan(stock, days);
+    output.innerHTML = '<strong>'+meals.length+' of '+days+' dinners</strong><p>'+used+
+      ' portions used, including '+urgent+' due within your plan.</p>';
+    meals.forEach((meal,i) => {
+      output.innerHTML += '<article><small>DAY '+(i+1)+'</small><h2>'+meal.name+'</h2>'+meal.needs.join(' · ')+'</article>';
+      for (const key of meal.needs) stock[key].count--;
+    });
+    const left = ingredients.filter(key => stock[key].count).map(key => key+' × '+stock[key].count);
+    output.innerHTML += '<p>Left over · '+(left.join(', ') || 'None')+'</p>';
+    if (meals.length < days) output.innerHTML += '<p>Remaining nights need another recipe or more ingredients.</p>';
+  } catch (error) {
+    output.textContent = error.message;
+  }
+}
+document.querySelector("main").oninput = update;
+update();
+</script>
+</html>
